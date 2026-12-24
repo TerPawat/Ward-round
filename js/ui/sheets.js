@@ -3,6 +3,8 @@ import { app, $, $$, actions, inputs, changed, render, flush, saveSettings, open
 import { admit, findPrevByHN, discharge, bind } from '../model.js';
 import { mergeStates } from '../merge.js';
 import { buildSummary } from '../summary.js';
+import { buildReport, reportFileName } from '../report.js';
+import { reportPdf } from '../pdf.js';
 import { makeBackup, peekBackup, openBackup, backupFileName } from '../backup.js';
 import { esc } from '../util.js';
 
@@ -129,26 +131,46 @@ actions.export = () => formSheet('Export ข้อมูล', [
   return false;
 }, { note: 'ใช้รหัสที่ยาวกว่า PIN และจดเก็บไว้นอกมือถือ · ลืมรหัสนี้ = เปิดไฟล์ไม่ได้', saveLabel: 'สร้างไฟล์' });
 
-actions.shareFile = async () => {
-  const { text, name, now } = pending;
-  const file = new File([text], name, { type: 'application/octet-stream' });
+/** Share sheet on the phone, download on the computer. Returns false if cancelled or failed. */
+async function shareOrDownload(file) {
   try {
     if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file] });
     else {
       const url = URL.createObjectURL(file), link = document.createElement('a');
-      link.href = url; link.download = name; link.click();
+      link.href = url; link.download = file.name; link.click();
       setTimeout(() => URL.revokeObjectURL(url), 10000);
     }
   } catch (e) {
     if (e.name !== 'AbortError') toast('แชร์ไม่สำเร็จ: ' + e.message);
-    return;
+    return false;
   }
+  return true;
+}
+actions.shareFile = async () => {
+  const { text, name, now } = pending;
+  if (!await shareOrDownload(new File([text], name, { type: 'application/octet-stream' }))) return;
   app.state.settings.lastExportAt = app.state.settings.lastSyncAt = now;   // edits before now are in the file
   pending = null;
   saveSettings();
   closeSheet();
   render();
   toast('Export แล้ว');
+};
+
+// ---------- PDF of one case ----------
+actions.pdf = () => {
+  const a = app.a;
+  openSheet(`<div class="nav"><button class="navbtn" data-act="closeSheet">ปิด</button><b>สรุปเป็น PDF</b><span class="spacer"></span></div>
+    <div class="body"><p class="note">เตียง ${esc(a.bed)} ${esc(a.name)} · รวม admission note, problem, S/O, event, V/S, lab, ยา และงานค้าง (ไม่รวมช่อง "อื่นๆ")</p>
+    <p class="err">⚠ ไฟล์ PDF ไม่ได้เข้ารหัส และมีชื่อกับ HN คนที่ได้ไฟล์ไปเปิดอ่านได้ทันที</p>
+    <div class="btnrow"><button class="b1" id="pdf_go">แชร์ / บันทึก PDF</button></div></div>`, s => {
+    // Built only on tap, and kept in this handler only: nothing readable stays behind after lock.
+    $('#pdf_go', s).addEventListener('click', async () => {
+      const footer = `${a.name} · HN ${a.hn || '-'} · พิมพ์ ${new Date().toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' })}`;
+      const file = new File([reportPdf(buildReport(a, app.today), footer)], reportFileName(a, app.today), { type: 'application/pdf' });
+      if (await shareOrDownload(file)) closeSheet();
+    });
+  });
 };
 
 // ---------- Import (merge per patient) ----------

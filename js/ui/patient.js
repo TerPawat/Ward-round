@@ -21,7 +21,8 @@ export function header(a) {
       a.status === 'out' ? ` · ${esc(a.out.type)} ${fmtDM(a.out.date)}` : ''}</div>
     ${allergy}
     <div class="head"><div class="row"><span class="k">Dx</span><input data-in="dx" value="${esc(a.dx)}" ${ro(a)} aria-label="Diagnosis"></div>
-      <button class="admrow" data-act="adm"><span>📋 Admission note</span><span>›</span></button></div>`;
+      <button class="admrow" data-act="adm"><span>📋 Admission note</span><span>›</span></button>
+      <button class="admrow" data-act="pdf"><span>📄 สรุปเป็น PDF</span><span>›</span></button></div>`;
 }
 
 const table = (dates, rows, label) => dates.length

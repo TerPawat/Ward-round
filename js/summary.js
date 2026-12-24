@@ -22,7 +22,7 @@ export function buildSummary(a, { type, dest, date }) {
     `${a.name} ${a.age}${a.sex} HN ${a.hn}`,
     `Admit ${fmtThai(a.admitDate)} – ${type} ${fmtThai(date)} (${dayNumber(a.admitDate, date)} วัน)`,
     type === 'Transfer' ? `→ ${dest}` : `Plan: ${dest}`,
-    `แพ้ยา: ${a.allergy || 'ปฏิเสธ'}`,
+    `แพ้ยา: ${a.allergy || 'ไม่ได้บันทึก'}`,
     '',
     `Dx: ${a.dx}`,
     `CC: ${a.adm.cc || '-'}`,

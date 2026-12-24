@@ -1,6 +1,6 @@
 // Offline cache of the app's own files. Patient data never passes through here (it lives in IndexedDB).
 // Bump VERSION on every upload so phones see "มีเวอร์ชันใหม่".
-const VERSION = 'v1';
+const VERSION = 'v3';
 const CACHE = 'wardround-' + VERSION;
 const FILES = [
   './',
@@ -16,6 +16,8 @@ const FILES = [
   'js/idb.js',
   'js/merge.js',
   'js/model.js',
+  'js/pdf.js',
+  'js/report.js',
   'js/summary.js',
   'js/ui/admission.js',
   'js/ui/list.js',
