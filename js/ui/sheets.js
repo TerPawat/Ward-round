@@ -4,7 +4,7 @@ import { admit, findPrevByHN, discharge, bind } from '../model.js';
 import { mergeStates } from '../merge.js';
 import { buildSummary } from '../summary.js';
 import { buildReport, reportFileName } from '../report.js';
-import { reportPdf } from '../pdf.js';
+import { reportPages, pagesToPdf } from '../pdf.js';
 import { makeBackup, peekBackup, openBackup, backupFileName } from '../backup.js';
 import { esc } from '../util.js';
 
@@ -157,21 +157,22 @@ actions.shareFile = async () => {
   toast('Export แล้ว');
 };
 
-// ---------- PDF of one case ----------
+// ---------- PDF of one case: view here, share only if wanted ----------
 actions.pdf = () => {
   const a = app.a;
-  openSheet(`<div class="nav"><button class="navbtn" data-act="closeSheet">ปิด</button><b>สรุปเป็น PDF</b><span class="spacer"></span></div>
-    <div class="body"><p class="note">เตียง ${esc(a.bed)} ${esc(a.name)} · รวม admission note, problem, S/O, event, V/S, lab, ยา และงานค้าง (ไม่รวมช่อง "อื่นๆ")</p>
-    <p class="err">⚠ ไฟล์ PDF ไม่ได้เข้ารหัส และมีชื่อกับ HN คนที่ได้ไฟล์ไปเปิดอ่านได้ทันที</p>
-    <div class="btnrow"><button class="b1" id="pdf_go">แชร์ / บันทึก PDF</button></div></div>`, s => {
-    // Built only on tap, and kept in this handler only: nothing readable stays behind after lock.
-    $('#pdf_go', s).addEventListener('click', async () => {
-      const footer = `${a.name} · HN ${a.hn || '-'} · พิมพ์ ${new Date().toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' })}`;
-      const file = new File([reportPdf(buildReport(a, app.today), footer)], reportFileName(a, app.today), { type: 'application/pdf' });
-      if (await shareOrDownload(file)) closeSheet();
-    });
+  const footer = `${a.name} · HN ${a.hn || '-'} · สร้างเมื่อ ${new Date().toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' })}`;
+  let pages;
+  try { pages = reportPages(buildReport(a, app.today), footer); }
+  catch (e) { toast('สร้าง PDF ไม่สำเร็จ: ' + e.message); return; }
+  openSheet(`<div class="nav"><button class="navbtn" data-act="closeSheet">ปิด</button><b>สรุปผู้ป่วย</b><button class="navbtn" data-act="pdfZoom">ขยาย</button></div>
+    <div class="body pdfpages">${pages.map((u, i) => `<img src="${u}" alt="สรุปผู้ป่วย หน้า ${i + 1} จาก ${pages.length}">`).join('')}</div>
+    <div class="pdfbar"><p class="note">ดูในแอปได้เลย ยังไม่มีไฟล์ออกจากเครื่อง<br><b class="red">⚠ ถ้าแชร์ ไฟล์จะไม่ได้เข้ารหัส และมีชื่อกับ HN</b></p>
+    <div class="btnrow"><button class="b2" id="pdf_go">แชร์ / บันทึก PDF</button></div></div>`, s => {
+    $('#pdf_go', s).addEventListener('click', () =>
+      shareOrDownload(new File([pagesToPdf(pages)], reportFileName(a, app.today), { type: 'application/pdf' })));
   });
 };
+actions.pdfZoom = el => { el.textContent = $('.pdfpages').classList.toggle('zoom') ? 'ย่อ' : 'ขยาย'; };
 
 // ---------- Import (merge per patient) ----------
 let importText = null, merged = null;

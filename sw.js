@@ -1,6 +1,6 @@
 // Offline cache of the app's own files. Patient data never passes through here (it lives in IndexedDB).
 // Bump VERSION on every upload so phones see "มีเวอร์ชันใหม่".
-const VERSION = 'v3';
+const VERSION = 'v4';
 const CACHE = 'wardround-' + VERSION;
 const FILES = [
   './',

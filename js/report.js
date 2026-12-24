@@ -1,5 +1,6 @@
 // Case report content. Pure data; pdf.js draws it.
-// Blocks: { h } heading · { p, b?, indent? } paragraph · { table: { head, rows } }.
+// Blocks: { patient, lines } page title · { title, value, tone } allergy box · { h } section ·
+// { name, status?, done? } sub-heading · { label, text, done? } row · { table: { head, rows } }.
 import { sortedProblems, timeline, pendingTodos, labTable, vitalsTable } from './model.js';
 import { dayNumber, fmtDM, fmtThai } from './dates.js';
 
@@ -21,25 +22,25 @@ export function buildReport(a, today) {
   const stay = a.out
     ? `${a.out.type} ${fmtThai(a.out.date)} (${dayNumber(a.admitDate, a.out.date)} วัน)${a.out.dest ? ' · ' + a.out.dest : ''}`
     : `ข้อมูล ณ ${fmtThai(today)} (${D(today)})`;
+  const none = a.allergy === 'ปฏิเสธ';
   return [
-    { p: `${a.name} ${a.age}${a.sex} · HN ${a.hn || '-'}`, b: true },
-    { p: `${a.ward} เตียง ${a.bed} · Admit ${fmtThai(a.admitDate)} – ${stay}` },
-    { p: `แพ้ยา: ${a.allergy || 'ไม่ได้บันทึก'}`, b: true },
-    { p: `Dx: ${a.dx || '-'}`, b: true },
-    ...section('Admission note', ADM.filter(([k]) => a.adm[k]).map(([k, l]) => ({ p: `${l}: ${a.adm[k]}` }))),
+    { patient: `${a.name} ${a.age}${a.sex}`, lines: [
+      `HN ${a.hn || '-'} · ${a.ward} เตียง ${a.bed}`, `Admit ${fmtThai(a.admitDate)} – ${stay}`, `Dx: ${a.dx || '-'}`] },
+    { title: 'แพ้ยา', value: a.allergy || 'ไม่ได้บันทึก', tone: none ? 'none' : a.allergy ? 'alert' : 'unknown' },
+    ...section('Admission note', ADM.filter(([k]) => a.adm[k]).map(([k, label]) => ({ label, text: a.adm[k] }))),
     ...section('Problem list', sortedProblems(a).flatMap((p, i) => [
-      { p: `${i + 1}. ${p.name}${p.resolvedDate ? ` (resolved ${D(p.resolvedDate)})` : ''}`, b: true },
-      ...timeline(a, p).map(x => ({ p: `D${x.day} ${x.text}`, indent: true })),
+      { name: `${i + 1}. ${p.name}`, status: p.resolvedDate ? `resolved ${D(p.resolvedDate)}` : 'active', done: !!p.resolvedDate },
+      ...timeline(a, p).map(x => ({ label: `D${x.day}`, text: x.text })),
     ])),
     ...section('Progress note (S/O)', Object.keys(a.notes).sort().filter(d => a.notes[d].s || a.notes[d].o).flatMap(d => [
-      { p: `${D(d)} · ${fmtDM(d)}`, b: true },
-      ...['s', 'o'].filter(k => a.notes[d][k]).map(k => ({ p: `${k.toUpperCase()}: ${a.notes[d][k]}`, indent: true })),
+      { name: `${D(d)} · ${fmtDM(d)}` },
+      ...['s', 'o'].filter(k => a.notes[d][k]).map(k => ({ label: k.toUpperCase(), text: a.notes[d][k] })),
     ])),
-    ...section('Event', a.events.map(e => ({ p: `${D(e.date)}${e.time ? ' ' + e.time : ''}  ${e.text}` }))),
+    ...section('Event', a.events.map(e => ({ label: `${D(e.date)}${e.time ? ' ' + e.time : ''}`, text: e.text }))),
     ...section('V/S', tables(vitalsTable(a), 'key')),
     ...section('Lab', tables(labTable(a), 'name')),
-    ...section('ยา', a.meds.map(m => ({ p: `${m.name} (${D(m.startDate)}–${m.stopDate ? D(m.stopDate) + ' หยุดแล้ว' : ''})` }))),
-    ...section('Pending', pendingTodos(a).map(t => ({ p: `• ${t.text}` }))),
+    ...section('ยา', a.meds.map(m => ({ label: `${D(m.startDate)}–${m.stopDate ? D(m.stopDate) : ''}`, text: m.name + (m.stopDate ? ' · หยุดแล้ว' : ''), done: !!m.stopDate }))),
+    ...section('Pending', pendingTodos(a).map(t => ({ label: '☐', text: t.text }))),
   ];
 }
 

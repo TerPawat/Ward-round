@@ -243,3 +243,12 @@ details.prev b{color:var(--label2);font-size:13px;margin-right:6px}
 .lock .lnk{margin-top:18px}
 .head .row input{flex:1;min-width:0;border:0;background:transparent;outline:none;font-size:17px;padding:0}
 .head .row{align-items:center}
+
+/* ---------- PDF preview ---------- */
+.desk .sheet:has(.pdfpages){width:820px;margin-left:-410px}
+.sheet .pdfpages{overflow:auto;flex:1;min-height:0;padding:4px 12px 12px;-webkit-overflow-scrolling:touch}
+.pdfpages img{display:block;width:100%;height:auto;margin:0 0 12px;background:#fff;border-radius:4px;box-shadow:0 1px 6px rgba(0,0,0,.18)}
+.pdfpages.zoom img{width:220%}
+.desk .pdfpages.zoom img{width:150%}
+.pdfbar{border-top:.5px solid var(--sep);padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+.pdfbar .red{color:var(--red);font-weight:500}
